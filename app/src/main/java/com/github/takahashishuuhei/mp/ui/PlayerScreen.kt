@@ -10,8 +10,16 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -26,6 +34,7 @@ import com.github.takahashishuuhei.mp.ui.component.PlaybackControlsRow
 import com.github.takahashishuuhei.mp.ui.component.SeekBarWithMarkers
 import com.github.takahashishuuhei.mp.ui.component.SpeedControl
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayerScreen(
     modifier: Modifier = Modifier,
@@ -40,58 +49,102 @@ fun PlayerScreen(
         uri?.let { viewModel.openVideo(it) }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = { Text("mp") },
+                actions = {
+                    TextButton(onClick = { openFileLauncher.launch(arrayOf("video/*")) }) {
+                        Text("開く")
+                    }
+                },
+            )
+        },
+    ) { innerPadding ->
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(16f / 9f),
-            contentAlignment = Alignment.Center,
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            val currentPlayer = player
-            if (currentPlayer != null && uiState.videoUri != null) {
-                PlayerSurface(player = currentPlayer, modifier = Modifier.fillMaxSize())
-            } else {
-                Text("動画を開いてください")
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(16f / 9f),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val currentPlayer = player
+                        if (currentPlayer != null && uiState.videoUri != null) {
+                            PlayerSurface(player = currentPlayer, modifier = Modifier.fillMaxSize())
+                        } else {
+                            Text("動画を開いてください")
+                        }
+                    }
+
+                    Text("${formatMs(uiState.currentPositionMs)} / ${formatMs(uiState.durationMs)}")
+
+                    SeekBarWithMarkers(
+                        positionMs = uiState.currentPositionMs,
+                        durationMs = uiState.durationMs,
+                        pointAMs = uiState.pointAMs,
+                        pointBMs = uiState.pointBMs,
+                        onSeek = viewModel::seekTo,
+                    )
+
+                    PlaybackControlsRow(
+                        isPlaying = uiState.isPlaying,
+                        onPlayPause = viewModel::playPause,
+                    )
+                }
             }
-        }
 
-        Text("${formatMs(uiState.currentPositionMs)} / ${formatMs(uiState.durationMs)}")
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("AB区間", style = MaterialTheme.typography.titleMedium)
+                    AbRepeatControls(
+                        pointAMs = uiState.pointAMs,
+                        pointBMs = uiState.pointBMs,
+                        onSetA = viewModel::setPointA,
+                        onSetB = viewModel::setPointB,
+                        onClear = viewModel::clearAb,
+                        onNudgeAEarlier = { viewModel.nudgeA(-PlayerViewModel.NUDGE_STEP_MS) },
+                        onNudgeALater = { viewModel.nudgeA(PlayerViewModel.NUDGE_STEP_MS) },
+                        onNudgeBEarlier = { viewModel.nudgeB(-PlayerViewModel.NUDGE_STEP_MS) },
+                        onNudgeBLater = { viewModel.nudgeB(PlayerViewModel.NUDGE_STEP_MS) },
+                        onJumpPrevious = viewModel::jumpToPreviousSegment,
+                        onJumpNext = viewModel::jumpToNextSegment,
+                    )
+                }
+            }
 
-        SeekBarWithMarkers(
-            positionMs = uiState.currentPositionMs,
-            durationMs = uiState.durationMs,
-            pointAMs = uiState.pointAMs,
-            pointBMs = uiState.pointBMs,
-            onSeek = viewModel::seekTo,
-        )
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("再生速度", style = MaterialTheme.typography.titleMedium)
+                    SpeedControl(
+                        speed = uiState.speed,
+                        onSpeedChange = viewModel::setSpeed,
+                    )
+                }
+            }
 
-        PlaybackControlsRow(
-            isPlaying = uiState.isPlaying,
-            onOpenFile = { openFileLauncher.launch(arrayOf("video/*")) },
-            onPlayPause = viewModel::playPause,
-        )
-
-        AbRepeatControls(
-            pointAMs = uiState.pointAMs,
-            pointBMs = uiState.pointBMs,
-            onSetA = viewModel::setPointA,
-            onSetB = viewModel::setPointB,
-            onClear = viewModel::clearAb,
-        )
-
-        SpeedControl(
-            speed = uiState.speed,
-            onSpeedChange = viewModel::setSpeed,
-        )
-
-        uiState.errorMessage?.let { message ->
-            Snackbar {
-                Text(message)
+            uiState.errorMessage?.let { message ->
+                Snackbar {
+                    Text(message)
+                }
             }
         }
     }

@@ -9,12 +9,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import com.github.takahashishuuhei.mp.ui.PlayerScreen
 import com.github.takahashishuuhei.mp.ui.theme.MpTheme
@@ -25,10 +21,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MpTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    RequestNotificationPermission()
-                    PlayerScreen(modifier = Modifier.padding(innerPadding))
-                }
+                RequestNotificationPermission()
+                PlayerScreen()
             }
         }
     }

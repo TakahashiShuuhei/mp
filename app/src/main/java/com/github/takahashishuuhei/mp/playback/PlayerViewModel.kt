@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 private const val POSITION_POLL_INTERVAL_MS = 250L
 private const val MIN_SPEED = 0.4f
 private const val MAX_SPEED = 2.0f
+private const val MIN_GAP_MS = 200L
 
 class PlayerViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -42,12 +43,18 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private var positionPollJob: Job? = null
 
     private val playerListener = object : Player.Listener {
-        override fun onIsPlayingChanged(isPlaying: Boolean) {
-            _uiState.update { it.copy(isPlaying = isPlaying) }
+        // Using playWhenReady (the user's play/pause intent) instead of isPlaying:
+        // isPlaying also depends on buffering state, which briefly flips to false on
+        // every AB-loop seek and makes the button label flicker. STATE_ENDED is treated
+        // as "not playing" too, even though playWhenReady stays true after a natural end,
+        // so the button correctly offers to restart instead of looking stuck on "pause".
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            refreshIsPlaying()
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             _uiState.update { it.copy(playbackState = playbackState) }
+            refreshIsPlaying()
         }
 
         override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
@@ -104,7 +111,17 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun playPause() {
         val c = controller ?: return
-        if (c.isPlaying) c.pause() else c.play()
+        if (c.playbackState == Player.STATE_ENDED) {
+            c.seekTo(0)
+            c.play()
+            return
+        }
+        if (c.playWhenReady) c.pause() else c.play()
+    }
+
+    private fun refreshIsPlaying() {
+        val c = controller ?: return
+        _uiState.update { it.copy(isPlaying = c.playWhenReady && c.playbackState != Player.STATE_ENDED) }
     }
 
     fun seekTo(ms: Long) {
@@ -128,6 +145,54 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         sendAbPointsToService(null, null)
     }
 
+    fun nudgeA(deltaMs: Long) {
+        val state = _uiState.value
+        val current = state.pointAMs ?: return
+        val upperBound = (state.pointBMs ?: state.durationMs) - MIN_GAP_MS
+        val newA = (current + deltaMs).coerceIn(0L, upperBound.coerceAtLeast(0L))
+        _uiState.update { it.copy(pointAMs = newA) }
+        sendAbPointsToService(newA, state.pointBMs)
+    }
+
+    fun nudgeB(deltaMs: Long) {
+        val state = _uiState.value
+        val current = state.pointBMs ?: return
+        val lowerBound = (state.pointAMs ?: 0L) + MIN_GAP_MS
+        val upperBound = state.durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE
+        val newB = (current + deltaMs).coerceIn(lowerBound, upperBound.coerceAtLeast(lowerBound))
+        _uiState.update { it.copy(pointBMs = newB) }
+        sendAbPointsToService(state.pointAMs, newB)
+    }
+
+    fun jumpToPreviousSegment() {
+        val state = _uiState.value
+        val a = state.pointAMs ?: return
+        val b = state.pointBMs ?: return
+        val width = b - a
+        if (width <= 0) return
+        val newA = (a - width).coerceAtLeast(0L)
+        val newB = newA + width
+        _uiState.update { it.copy(pointAMs = newA, pointBMs = newB) }
+        sendAbPointsToService(newA, newB)
+        controller?.seekTo(newA)
+        controller?.play()
+    }
+
+    fun jumpToNextSegment() {
+        val state = _uiState.value
+        val a = state.pointAMs ?: return
+        val b = state.pointBMs ?: return
+        val width = b - a
+        if (width <= 0) return
+        val duration = state.durationMs
+        val newB = if (duration > 0) (b + width).coerceAtMost(duration) else b + width
+        val newA = (newB - width).coerceAtLeast(0L)
+        _uiState.update { it.copy(pointAMs = newA, pointBMs = newB) }
+        sendAbPointsToService(newA, newB)
+        controller?.seekTo(newA)
+        controller?.play()
+    }
+
     fun setSpeed(speed: Float) {
         val c = controller ?: return
         val clamped = speed.coerceIn(MIN_SPEED, MAX_SPEED)
@@ -149,5 +214,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         controller?.release()
         controllerFuture?.let { MediaController.releaseFuture(it) }
         super.onCleared()
+    }
+
+    companion object {
+        const val NUDGE_STEP_MS = 500L
     }
 }
