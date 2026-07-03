@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -89,15 +90,24 @@ fun PlayerScreen(
                         }
                     }
 
-                    Text("${formatMs(uiState.currentPositionMs)} / ${formatMs(uiState.durationMs)}")
-
-                    SeekBarWithMarkers(
-                        positionMs = uiState.currentPositionMs,
-                        durationMs = uiState.durationMs,
-                        pointAMs = uiState.pointAMs,
-                        pointBMs = uiState.pointBMs,
-                        onSeek = viewModel::seekTo,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = "${formatMs(uiState.currentPositionMs)} / ${formatMs(uiState.durationMs)}",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        SeekBarWithMarkers(
+                            positionMs = uiState.currentPositionMs,
+                            durationMs = uiState.durationMs,
+                            pointAMs = uiState.pointAMs,
+                            pointBMs = uiState.pointBMs,
+                            onSeek = viewModel::seekTo,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
 
                     PlaybackControlsRow(
                         isPlaying = uiState.isPlaying,
@@ -111,7 +121,6 @@ fun PlayerScreen(
                     modifier = Modifier.padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text("AB区間", style = MaterialTheme.typography.titleMedium)
                     AbRepeatControls(
                         pointAMs = uiState.pointAMs,
                         pointBMs = uiState.pointBMs,
@@ -133,7 +142,6 @@ fun PlayerScreen(
                     modifier = Modifier.padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text("再生速度", style = MaterialTheme.typography.titleMedium)
                     SpeedControl(
                         speed = uiState.speed,
                         onSpeedChange = viewModel::setSpeed,
