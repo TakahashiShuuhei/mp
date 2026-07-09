@@ -4,15 +4,28 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.KeyboardDoubleArrowLeft
+import androidx.compose.material.icons.filled.KeyboardDoubleArrowRight
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.github.takahashishuuhei.mp.ui.formatMs
+
+private const val LARGE_STEP_MS = 500L
+private const val SMALL_STEP_MS = 200L
 
 @Composable
 fun AbRepeatControls(
@@ -21,10 +34,8 @@ fun AbRepeatControls(
     onSetA: () -> Unit,
     onSetB: () -> Unit,
     onClear: () -> Unit,
-    onNudgeAEarlier: () -> Unit,
-    onNudgeALater: () -> Unit,
-    onNudgeBEarlier: () -> Unit,
-    onNudgeBLater: () -> Unit,
+    onNudgeA: (deltaMs: Long) -> Unit,
+    onNudgeB: (deltaMs: Long) -> Unit,
     onJumpPrevious: () -> Unit,
     onJumpNext: () -> Unit,
     modifier: Modifier = Modifier,
@@ -39,46 +50,38 @@ fun AbRepeatControls(
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        ) {
-            OutlinedButton(onClick = onSetA) {
-                Text(if (hasA) "A: ${formatMs(pointAMs!!)}" else "A点セット")
-            }
-            OutlinedButton(onClick = onSetB) {
-                Text(if (hasB) "B: ${formatMs(pointBMs!!)}" else "B点セット")
-            }
-            TextButton(onClick = onClear) {
-                Text("クリア")
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("A", modifier = Modifier.width(16.dp))
-            OutlinedButton(onClick = onNudgeAEarlier, enabled = hasA, modifier = Modifier.weight(1f)) {
-                Text("-0.5s")
-            }
-            OutlinedButton(onClick = onNudgeALater, enabled = hasA, modifier = Modifier.weight(1f)) {
-                Text("+0.5s")
+            Text(
+                text = "A ${pointAMs?.let { formatMs(it) } ?: "--:--"}",
+                color = PointAColor,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = "B ${pointBMs?.let { formatMs(it) } ?: "--:--"}",
+                color = PointBColor,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = onClear) {
+                Icon(Icons.Filled.Clear, contentDescription = "クリア")
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text("B", modifier = Modifier.width(16.dp))
-            OutlinedButton(onClick = onNudgeBEarlier, enabled = hasB, modifier = Modifier.weight(1f)) {
-                Text("-0.5s")
-            }
-            OutlinedButton(onClick = onNudgeBLater, enabled = hasB, modifier = Modifier.weight(1f)) {
-                Text("+0.5s")
-            }
-        }
+        AbPointNudgeRow(
+            label = "A",
+            enabled = hasA,
+            onSet = onSetA,
+            onNudge = onNudgeA,
+        )
+        AbPointNudgeRow(
+            label = "B",
+            enabled = hasB,
+            onSet = onSetB,
+            onNudge = onNudgeB,
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -89,15 +92,47 @@ fun AbRepeatControls(
                 enabled = hasSegment,
                 modifier = Modifier.weight(1f),
             ) {
-                Text("<< 前のセリフ")
+                Icon(Icons.Filled.SkipPrevious, contentDescription = null)
+                Text("前のセリフ")
             }
             OutlinedButton(
                 onClick = onJumpNext,
                 enabled = hasSegment,
                 modifier = Modifier.weight(1f),
             ) {
-                Text("次のセリフ >>")
+                Text("次のセリフ")
+                Icon(Icons.Filled.SkipNext, contentDescription = null)
             }
+        }
+    }
+}
+
+@Composable
+private fun AbPointNudgeRow(
+    label: String,
+    enabled: Boolean,
+    onSet: () -> Unit,
+    onNudge: (deltaMs: Long) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        IconButton(onClick = { onNudge(-LARGE_STEP_MS) }, enabled = enabled, modifier = Modifier.weight(1f)) {
+            Icon(Icons.Filled.KeyboardDoubleArrowLeft, contentDescription = "$label -0.5秒")
+        }
+        IconButton(onClick = { onNudge(-SMALL_STEP_MS) }, enabled = enabled, modifier = Modifier.weight(1f)) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "$label -0.2秒")
+        }
+        FilledTonalButton(onClick = onSet, modifier = Modifier.weight(1f)) {
+            Text(label)
+        }
+        IconButton(onClick = { onNudge(SMALL_STEP_MS) }, enabled = enabled, modifier = Modifier.weight(1f)) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "$label +0.2秒")
+        }
+        IconButton(onClick = { onNudge(LARGE_STEP_MS) }, enabled = enabled, modifier = Modifier.weight(1f)) {
+            Icon(Icons.Filled.KeyboardDoubleArrowRight, contentDescription = "$label +0.5秒")
         }
     }
 }

@@ -13,13 +13,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -63,8 +66,8 @@ fun PlayerScreen(
                     )
                 },
                 actions = {
-                    TextButton(onClick = { openFileLauncher.launch(arrayOf("video/*")) }) {
-                        Text("開く")
+                    IconButton(onClick = { openFileLauncher.launch(arrayOf("video/*")) }) {
+                        Icon(Icons.Filled.FileOpen, contentDescription = "動画を開く")
                     }
                 },
             )
@@ -102,6 +105,10 @@ fun PlayerScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        PlaybackControlsRow(
+                            isPlaying = uiState.isPlaying,
+                            onPlayPause = viewModel::playPause,
+                        )
                         Text(
                             text = "${formatMs(uiState.currentPositionMs)} / ${formatMs(uiState.durationMs)}",
                             style = MaterialTheme.typography.bodySmall,
@@ -115,11 +122,6 @@ fun PlayerScreen(
                             modifier = Modifier.weight(1f),
                         )
                     }
-
-                    PlaybackControlsRow(
-                        isPlaying = uiState.isPlaying,
-                        onPlayPause = viewModel::playPause,
-                    )
                 }
             }
 
@@ -134,10 +136,8 @@ fun PlayerScreen(
                         onSetA = viewModel::setPointA,
                         onSetB = viewModel::setPointB,
                         onClear = viewModel::clearAb,
-                        onNudgeAEarlier = { viewModel.nudgeA(-PlayerViewModel.NUDGE_STEP_MS) },
-                        onNudgeALater = { viewModel.nudgeA(PlayerViewModel.NUDGE_STEP_MS) },
-                        onNudgeBEarlier = { viewModel.nudgeB(-PlayerViewModel.NUDGE_STEP_MS) },
-                        onNudgeBLater = { viewModel.nudgeB(PlayerViewModel.NUDGE_STEP_MS) },
+                        onNudgeA = viewModel::nudgeA,
+                        onNudgeB = viewModel::nudgeB,
                         onJumpPrevious = viewModel::jumpToPreviousSegment,
                         onJumpNext = viewModel::jumpToNextSegment,
                     )

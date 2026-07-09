@@ -9,8 +9,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 
-private val PointAColor = Color(0xFF4CAF50)
-private val PointBColor = Color(0xFFF44336)
+val PointAColor = Color(0xFF4CAF50)
+val PointBColor = Color(0xFFF44336)
 
 @Composable
 fun SeekBarWithMarkers(

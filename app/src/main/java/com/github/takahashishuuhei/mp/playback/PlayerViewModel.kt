@@ -27,7 +27,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 private const val POSITION_POLL_INTERVAL_MS = 250L
-private const val MIN_SPEED = 0.4f
+private const val MIN_SPEED = 0.2f
 private const val MAX_SPEED = 2.0f
 private const val MIN_GAP_MS = 200L
 
@@ -232,9 +232,5 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         controller?.release()
         controllerFuture?.let { MediaController.releaseFuture(it) }
         super.onCleared()
-    }
-
-    companion object {
-        const val NUDGE_STEP_MS = 500L
     }
 }
