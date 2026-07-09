@@ -6,6 +6,7 @@ import androidx.media3.common.Player
 data class PlayerUiState(
     val isConnected: Boolean = false,
     val videoUri: Uri? = null,
+    val fileName: String? = null,
     val isPlaying: Boolean = false,
     val currentPositionMs: Long = 0L,
     val durationMs: Long = 0L,

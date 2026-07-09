@@ -40,6 +40,13 @@ class PlaybackService : MediaSessionService() {
                 pointAMs = null
                 pointBMs = null
             }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED && (pointAMs == null || pointBMs == null)) {
+                    player.seekTo(0)
+                    player.play()
+                }
+            }
         })
         mediaSession = MediaSession.Builder(this, player)
             .setCallback(AbSessionCallback())

@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ComponentName
 import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.C
@@ -101,12 +102,27 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     fun openVideo(uri: Uri) {
         val c = controller ?: return
         _uiState.update {
-            it.copy(videoUri = uri, pointAMs = null, pointBMs = null, durationMs = 0L, errorMessage = null)
+            it.copy(
+                videoUri = uri,
+                fileName = queryFileName(uri),
+                pointAMs = null,
+                pointBMs = null,
+                durationMs = 0L,
+                errorMessage = null,
+            )
         }
         sendAbPointsToService(null, null)
         c.setMediaItem(MediaItem.fromUri(uri))
         c.prepare()
         c.play()
+    }
+
+    private fun queryFileName(uri: Uri): String? {
+        val resolver = getApplication<Application>().contentResolver
+        return resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            if (nameIndex >= 0 && cursor.moveToFirst()) cursor.getString(nameIndex) else null
+        }
     }
 
     fun playPause() {
@@ -136,6 +152,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setPointB() {
         val position = controller?.currentPosition ?: return
+        val pointA = _uiState.value.pointAMs
+        if (pointA != null && position - pointA < MIN_GAP_MS) return
         _uiState.update { it.copy(pointBMs = position) }
         sendAbPointsToService(_uiState.value.pointAMs, position)
     }
